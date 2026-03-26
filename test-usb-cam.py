@@ -31,7 +31,7 @@ arucoParams = cv2.aruco.DetectorParameters()
 detector = cv2.aruco.ArucoDetector(arucoDict, arucoParams)
 
 time.sleep(2)
-
+print("Starting stream, press 'q' to quit and 's' to save a frame")
 
 while cap.isOpened():
     ret, frame = cap.read()
@@ -40,7 +40,9 @@ while cap.isOpened():
         print("failed to grab frame")
         break
     
-    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    # frame = cv2.resize(frame, (1920, 1080))
+    # gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    gray=frame
     corners, ids, rejected = detector.detectMarkers(gray)
     print("Detected markers:", ids)
     if ids is not None:
@@ -48,8 +50,12 @@ while cap.isOpened():
     
     cv2.imshow("frame", gray)
 
-    if cv2.waitKey(1) & 0xFF == ord('q'):
+    key = cv2.waitKey(1) & 0xFF
+    if key == ord('q'):
         break
+    elif key == ord('s'):           
+        current_time = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+        cv2.imwrite(f"frame_{current_time}.png", frame)
 
 cap.release()
 cv2.destroyAllWindows()

@@ -1,10 +1,17 @@
+
+from concurrent.futures import ThreadPoolExecutor
 import cv2
 import numpy as np
-from concurrent.futures import ProcessPoolExecutor
+import subprocess
+# Workaround for https://github.com/opencv/opencv/issues/21952
+cv2.imshow("cv/av bug", np.zeros(1))
+cv2.destroyAllWindows()
+
 from pupil_labs.realtime_api.simple import discover_devices, Device
+
 import seaborn as sns
 
-def device_properties(device: Device):
+def device_properties(device):
     return f"""Device {device.phone_name} 
     ip           : {device.phone_ip} 
     id           : {device.phone_id} 
@@ -37,6 +44,8 @@ def device_properties(device: Device):
 
 
 def stream_from_device(args):
+
+    # import pdb; pdb.set_trace()
     device = Device(args["device_ip"], 8080)
     print("starting stream for device: ", device_properties(device))
     device_name = device.phone_name
@@ -45,8 +54,9 @@ def stream_from_device(args):
     color = args["color"]
     thickness = args["thickness"]
 
-    while True:
-        try:
+    
+    try:
+        while True:
             matched = device.receive_matched_scene_and_eyes_video_frames_and_gaze()
 
             #check if match is found
@@ -54,7 +64,7 @@ def stream_from_device(args):
                 print("Frame not found")
                 continue
 
-            eye_size = [args["window_resolution"][0] / 3, 0]
+            # eye_size = [args["window_resolution"][0] / 3, 0]
             eyes = cv2.resize(matched.eyes.bgr_pixels,
                               [args["window_resolution"][0],
                                args["window_resolution"][1] // 2])
@@ -71,20 +81,21 @@ def stream_from_device(args):
             resized = cv2.resize(img_with_gaze, args["window_resolution"])
 
             img_with_gaze_and_eyes = cv2.vconcat([resized, eyes]) 
-            cv2.imshow(device_name,  img_with_gaze_and_eyes)
+            # print(f"disp. device {args['device_ip']} matched frame")
+            cv2.imshow(args["device_ip"],  img_with_gaze_and_eyes)
 
             if cv2.waitKey(1) == ord('q'):
                 device.close()
-                break
-        except Exception as e:
-            print(device_name, 'close... error:', e)
-            device.close()
-        except KeyboardInterrupt:
-            device.close()
+                raise Exception("q pressed")
+    except Exception as e:
+        print('closing stream:', e)            
+    finally:
+        device.close()
+        cv2.destroyAllWindows()
 
 if __name__ == '__main__':
     
-    default_network_id = "192.168.50"
+    default_network_id = "192.168.2"
     network_id = input(f"Input network id or press Enter to use default ({default_network_id}) \n")
     network_id = default_network_id if not network_id.strip() else network_id
 
@@ -103,8 +114,8 @@ if __name__ == '__main__':
             "thickness": 20
         })
 
-    # Start streaming from each device on a separate process
-    with ProcessPoolExecutor() as executor:
-        futures = executor.map(stream_from_device, args)
-   
-    cv2.destroyAllWindows()
+    stream_from_device(args[0])
+
+    #Start streaming from each device on a separate process
+    # with ThreadPoolExecutor() as executor:
+    #    futures = executor.map(stream_from_device, args)

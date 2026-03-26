@@ -76,7 +76,7 @@ if __name__ == '__main__':
 	palette = sns.color_palette("colorblind", len(device_ids))
 	args = []
 	for i,id_ in enumerate(eval(device_ids)):
-		args.append({"device_ip": "192.168.25.{:d}".format(id_+100),
+		args.append({"device_ip": "192.168.35.{:d}".format(id_+100),
 			"color": palette[i],
 			# Scene video presentation size
 			"window_resolution": [640,480],
@@ -84,7 +84,8 @@ if __name__ == '__main__':
 			"radius": 30,
 			"thickness": 20
 		})
+	stream_from_device(args)
 
 	# Start streaming from each device on a separate process
-	with ProcessPoolExecutor() as executor:
-		futures = executor.map(stream_from_device, args)
+	#with ProcessPoolExecutor() as executor:
+	#	futures = executor.map(stream_from_device, args)
